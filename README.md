@@ -46,7 +46,7 @@ The package already covers the core loop for SSE streaming, but the API can stil
 
 ```swift
 dependencies: [
-    .package(url: "<repo-url>", from: "0.1.0")
+    .package(url: "https://github.com/AikenCod/AsyncRequestKitSSE.git", from: "0.1.0")
 ]
 ```
 
