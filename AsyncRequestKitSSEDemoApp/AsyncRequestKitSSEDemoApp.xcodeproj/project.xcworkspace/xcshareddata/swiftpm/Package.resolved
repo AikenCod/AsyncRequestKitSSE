@@ -1,0 +1,15 @@
+{
+  "originHash" : "9652b594dea7bb49cf5c093cca4f7d149617c8d5eb2a465a89a35ade578dc721",
+  "pins" : [
+    {
+      "identity" : "asyncrequestkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/AikenCod/AsyncRequestKit.git",
+      "state" : {
+        "revision" : "e9dca830f0cb6e3891a732a13d01e74cd45a9f88",
+        "version" : "0.3.2"
+      }
+    }
+  ],
+  "version" : 3
+}
