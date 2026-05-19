@@ -79,49 +79,7 @@ public struct SSEClient: Sendable {
     }
 
     public func resolveURL(path: String) throws -> URL {
-        let resolved: URL
-
-        if let url = URL(string: path), url.scheme != nil {
-            resolved = url
-        } else {
-            guard var baseComponents = URLComponents(
-                url: context.baseURL,
-                resolvingAgainstBaseURL: false
-            ) else {
-                throw URLError(.badURL)
-            }
-
-            let pathParts = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
-            let rawPath = String(pathParts.first ?? "")
-            let rawQuery = pathParts.count > 1 ? String(pathParts[1]) : nil
-            let relativeComponents = URLComponents(string: rawQuery.map { rawPath + "?\($0)" } ?? rawPath)
-
-            let normalizedBasePath = baseComponents.percentEncodedPath
-            let normalizedPath = rawPath.hasPrefix("/") ? String(rawPath.dropFirst()) : rawPath
-            let basePrefix: String
-
-            if normalizedBasePath.isEmpty || normalizedBasePath == "/" {
-                basePrefix = "/"
-            } else if normalizedBasePath.hasSuffix("/") {
-                basePrefix = normalizedBasePath
-            } else {
-                basePrefix = normalizedBasePath + "/"
-            }
-
-            baseComponents.percentEncodedPath = rawPath.isEmpty ? normalizedBasePath : basePrefix + normalizedPath
-
-            var queryItems = baseComponents.queryItems ?? []
-            if let relativeQueryItems = relativeComponents?.queryItems, !relativeQueryItems.isEmpty {
-                queryItems.append(contentsOf: relativeQueryItems)
-            }
-            baseComponents.queryItems = queryItems.isEmpty ? nil : queryItems
-
-            guard let url = baseComponents.url else {
-                throw URLError(.badURL)
-            }
-            resolved = url
-        }
-
+        let resolved = try resolvePathURL(path)
         return try appendContextQueryItems(to: resolved)
     }
 
@@ -260,45 +218,6 @@ public struct SSEClient: Sendable {
             }
         }
     }
-
-    private func applyingContext(to request: URLRequest) -> URLRequest {
-        var request = request
-        request.url = request.url.flatMap { try? appendContextQueryItems(to: $0) } ?? request.url
-
-        var merged = context.headers
-        for (key, value) in request.allHTTPHeaderFields ?? [:] {
-            merged[key] = value
-        }
-        request.allHTTPHeaderFields = merged
-        return request
-    }
-
-    private func appendContextQueryItems(to url: URL) throws -> URL {
-        guard !context.queryItems.isEmpty else {
-            return url
-        }
-
-        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-            throw URLError(.badURL)
-        }
-
-        var items = components.queryItems ?? []
-        items.append(contentsOf: context.queryItems)
-        components.queryItems = items
-
-        guard let resolved = components.url else {
-            throw URLError(.badURL)
-        }
-
-        return resolved
-    }
-
-    private func mergedHeaders(
-        base: [String: String],
-        overlay: [String: String]
-    ) -> [String: String] {
-        base.merging(overlay) { _, overlay in overlay }
-    }
 }
 
 private struct SSEEventBlockDecoder: Sendable {
@@ -362,12 +281,5 @@ private struct SSEEventBlockDecoder: Sendable {
         }
 
         return nil
-    }
-}
-
-private extension Duration {
-    var timeInterval: TimeInterval {
-        let components = self.components
-        return TimeInterval(components.seconds) + (TimeInterval(components.attoseconds) / 1_000_000_000_000_000_000)
     }
 }
